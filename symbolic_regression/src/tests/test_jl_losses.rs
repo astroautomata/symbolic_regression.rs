@@ -200,7 +200,7 @@ fn early_stop_condition() {
         ..Default::default()
     };
 
-    let mut engine = SearchEngine::new(dataset, options);
+    let mut engine = SearchEngine::new(dataset, options).unwrap();
     // The search applies results in the order workers finish, so only a single thread repeats
     // the same run.
     let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
