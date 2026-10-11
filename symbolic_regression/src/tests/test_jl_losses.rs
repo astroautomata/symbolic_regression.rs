@@ -235,7 +235,7 @@ fn early_stop_condition() {
         ..Default::default()
     };
 
-    let mut engine = SearchEngine::new(dataset, options).unwrap();
+    let mut engine = SearchEngine::new(vec![dataset], options).unwrap();
     // The search applies results in the order workers finish, so only a single thread repeats
     // the same run.
     let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
@@ -243,8 +243,7 @@ fn early_stop_condition() {
     assert!(engine.is_finished());
     assert!(engine.cycles_completed() < engine.total_cycles() / 5);
     assert!(
-        engine
-            .hall_of_fame()
+        engine.halls_of_fame()[0]
             .members()
             .any(|m| early_stop(m.loss, m.complexity))
     );
