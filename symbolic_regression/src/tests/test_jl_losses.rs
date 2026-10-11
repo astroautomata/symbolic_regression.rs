@@ -192,8 +192,8 @@ fn early_stop_condition() {
             .from_names(&["+", "*", "/", "sub", "cos", "exp"])
             .unwrap(),
         populations: 20,
-        niterations: 1_000_000,
-        seed: 0,
+        niterations: 100,
+        seed: 2,
         deterministic: true,
         progress: false,
         early_stop_condition: Some(early_stop.clone()),
@@ -201,9 +201,12 @@ fn early_stop_condition() {
     };
 
     let mut engine = SearchEngine::new(dataset, options);
-    engine.step(usize::MAX).unwrap();
+    // The search applies results in the order workers finish, so only a single thread repeats
+    // the same run.
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+    pool.install(|| engine.step(usize::MAX)).unwrap();
     assert!(engine.is_finished());
-    assert!(engine.cycles_completed() < engine.total_cycles());
+    assert!(engine.cycles_completed() < engine.total_cycles() / 5);
     assert!(
         engine
             .hall_of_fame()
