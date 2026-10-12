@@ -237,16 +237,14 @@ fn early_stop_condition() {
         niterations: 100,
         seed: Some(2),
         deterministic: true,
+        parallelism: crate::Parallelism::Serial,
         progress: false,
         early_stop_condition: Some(early_stop.clone()),
         ..Default::default()
     };
 
     let mut engine = SearchEngine::new(vec![dataset], options).unwrap();
-    // The search applies results in the order workers finish, so only a single thread repeats
-    // the same run.
-    let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
-    pool.install(|| engine.step(usize::MAX)).unwrap();
+    engine.step(usize::MAX).unwrap();
     assert!(engine.is_finished());
     assert!(engine.cycles_completed() < engine.total_cycles() / 5);
     assert!(
