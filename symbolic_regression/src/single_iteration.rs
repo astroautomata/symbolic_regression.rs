@@ -88,6 +88,7 @@ where
             let changed = dynamic_expressions::simplify_in_place(&mut m.expr, &ctx.evaluator.eval_opts);
             if changed {
                 m.rebuild_plan(ctx.full_dataset.n_features);
+                m.refresh_complexity_and_cost(&ctx.full_dataset, ctx.options);
             }
         }
     }

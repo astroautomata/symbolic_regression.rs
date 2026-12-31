@@ -7,10 +7,8 @@ use num_traits::Float;
 
 use crate::adaptive_parsimony::RunningSearchStatistics;
 use crate::check_constraints::check_constraints;
-use crate::complexity::compute_complexity;
 use crate::constant_optimization::{OptimizeConstantsCtx, optimize_constants};
 use crate::dataset::TaggedDataset;
-use crate::loss_functions::loss_to_cost;
 use crate::mutation_functions;
 use crate::options::{MutationWeights, Options};
 use crate::pop_member::{Evaluator, PopMember};
@@ -202,14 +200,7 @@ impl MutationChoice {
                 // Match the intended behavior (and current SymbolicRegression.jl main):
                 // simplify returns immediately and keeps the old loss, but refreshes complexity/cost.
                 out.loss = member.loss;
-                out.complexity = compute_complexity(&out.expr.nodes, options);
-                out.cost = loss_to_cost(
-                    out.loss,
-                    out.complexity,
-                    options.parsimony,
-                    options.use_baseline,
-                    dataset.baseline_loss,
-                );
+                out.refresh_complexity_and_cost(&dataset, options);
 
                 MutationResult::ProposedMember {
                     member: out,
