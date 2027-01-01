@@ -118,6 +118,12 @@ pub trait OperatorSet: Sized {
     fn diff(&self, op: OpId, ctx: crate::dispatch::DiffKernelCtx<'_, '_, Self::T>) -> bool;
     fn grad(&self, op: OpId, ctx: crate::dispatch::GradKernelCtx<'_, '_, Self::T>) -> bool;
 
+    /// `op` as IR, for `D` in template formulas; `None` when no IR is known for it.
+    fn ir(&self, op: OpId) -> Option<crate::dsl::ir::OpIr<'_>>;
+
+    /// DSL definitions that template formulas may call, in definition order.
+    fn definitions(&self) -> &[crate::dsl::lower::Lowered];
+
     // ---- Token lookup ----
 
     #[inline]
