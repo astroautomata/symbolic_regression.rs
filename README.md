@@ -164,3 +164,7 @@ npm run dev
 ```
 
 See `web_ui/README.md` for details.
+
+## GPU
+
+[`symbolic_regression_cuda`](./symbolic_regression_cuda) is this search on one NVIDIA GPU, written in C++. It evaluates 68 times as many formulas per second as the crate on 96 CPU cores.
