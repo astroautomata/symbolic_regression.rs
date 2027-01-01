@@ -56,13 +56,14 @@ fn search_finishes_outside_a_one_thread_pool() {
         population_size: 20,
         ncycles_per_iteration: 10,
         progress: false,
+        save_to_file: false,
         operators: SquareOps::new().from_names(["square"]).unwrap(),
         ..Default::default()
     };
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let result = equation_search::<f64, SquareOps, 1>(&dataset, &options);
-        tx.send(result.best.loss).unwrap();
+        let result = equation_search::<f64, SquareOps, 1>(std::slice::from_ref(&dataset), &options).unwrap();
+        tx.send(result.best[0].as_ref().unwrap().loss).unwrap();
     });
     let loss = rx
         .recv_timeout(Duration::from_secs(60))
@@ -94,8 +95,9 @@ fn concurrent_searches_finish_outside_a_two_thread_pool() {
                     population_size: 20,
                     ncycles_per_iteration: 1,
                     progress: false,
+                    save_to_file: false,
                     should_optimize_constants: false,
-                    should_simplify: false,
+                    should_simplify: Some(false),
                     operators: SquareOps::new().from_names(["square"]).unwrap(),
                     early_stop_condition: Some(Arc::new(move |_, _| {
                         // The callback runs on the coordinator. Neither search can finish its
@@ -109,9 +111,9 @@ fn concurrent_searches_finish_outside_a_two_thread_pool() {
                 };
                 start.wait();
                 assert!(rayon::current_thread_index().is_none());
-                let result = equation_search::<f64, SquareOps, 1>(&dataset, &options);
+                let result = equation_search::<f64, SquareOps, 1>(std::slice::from_ref(&dataset), &options).unwrap();
                 assert!(reached_first_cycle.load(Ordering::Relaxed));
-                assert!(result.best.loss.is_finite());
+                assert!(result.best[0].as_ref().unwrap().loss.is_finite());
             })
         })
         .collect();
