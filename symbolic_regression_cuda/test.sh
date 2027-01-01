@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 build=$(mktemp -d)
 trap 'rm -r "$build"' EXIT
-tests="test_loss test_adam test_evolution"
+tests="test_loss test_adam test_evolution test_fit"
 
 jobs=()
 for operators in common trigonometric no_addition; do
