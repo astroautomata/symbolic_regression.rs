@@ -67,20 +67,20 @@ fn main() {
         ..Default::default()
     };
 
-    let result = equation_search::<_, BuiltinOpsF32, D>(&dataset, &options);
-    let dominating = result.hall_of_fame.pareto_front();
+    let result = equation_search::<_, BuiltinOpsF32, D>(std::slice::from_ref(&dataset), &options).unwrap();
+    let dominating = result.halls_of_fame[0].pareto_front();
 
     println!("Final Pareto front:");
     println!("Complexity\tMSE\tEquation");
     for member in dominating {
-        let equation = string_tree(&member.expr, &options.operators.set, Default::default());
+        let equation = member.expr.string(&options, Default::default());
         println!("{}\t{}\t{}", member.complexity, member.loss, equation);
     }
     // To evaluate the expression, use:
     // let tree = dominating
     // .last()
     // .unwrap()
-    // .expr
+    // .expr.trees[0]
     // .clone();
     // let _ = eval_tree_array::<f32, BuiltinOpsF32, D>(
     // &tree,

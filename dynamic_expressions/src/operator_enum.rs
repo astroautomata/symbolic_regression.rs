@@ -378,10 +378,14 @@ pub mod builtin {
         },
     });
 
+    // Julia's `min` and `max`: NaN if either argument is NaN, and `-0.0` below `0.0`.
     crate::op!(Min for<T> {
         commutative: true,
         associative: true,
-        eval: |[x, y]| { x.min(y) },
+        eval: |[x, y]| {
+            let diff = x - y;
+            if x.is_nan() || y.is_nan() { diff } else if diff.is_sign_negative() { x } else { y }
+        },
         partial: |[x, y], idx| {
             #[allow(clippy::collapsible_else_if)]
             if x.is_nan() || y.is_nan() {
@@ -397,7 +401,10 @@ pub mod builtin {
     crate::op!(Max for<T> {
         commutative: true,
         associative: true,
-        eval: |[x, y]| { x.max(y) },
+        eval: |[x, y]| {
+            let diff = x - y;
+            if x.is_nan() || y.is_nan() { diff } else if diff.is_sign_negative() { y } else { x }
+        },
         partial: |[x, y], idx| {
             #[allow(clippy::collapsible_else_if)]
             if x.is_nan() || y.is_nan() {
@@ -415,21 +422,12 @@ pub mod builtin {
         partial: |[x, y, _z], idx| { if idx == 0 { y } else if idx == 1 { x } else { T::one() } },
     });
 
+    // Julia's `clamp(x, lo, hi) = x > hi ? hi : x < lo ? lo : x`, which accepts inverted bounds.
     crate::op!(Clamp for<T> {
-        eval: |[x, lo, hi]| {
-            // `Float::clamp` may panic if `lo > hi`, but SR might violate this,
-            // so we handle it with a NaN.
-            if lo <= hi { x.clamp(lo, hi) } else { T::nan() }
-        },
+        eval: |[x, lo, hi]| { if x > hi { hi } else if x < lo { lo } else { x } },
         partial: |[x, lo, hi], idx| {
-            #[allow(clippy::collapsible_else_if)]
-            if idx == 0 {
-                if x < lo || x > hi { T::zero() } else { T::one() }
-            } else if idx == 1 {
-                if x < lo { T::one() } else { T::zero() }
-            } else {
-                if x > hi { T::one() } else { T::zero() }
-            }
+            let picked = if x > hi { 2 } else if x < lo { 1 } else { 0 };
+            if idx == picked { T::one() } else { T::zero() }
         },
     });
 
@@ -868,6 +866,22 @@ macro_rules! opset {
                     )*
                     id => self.custom.grad(id - $crate::paste::paste! { [<__opset_ $Ops>]::N_BUILTIN }, ctx),
                 }
+            }
+
+            fn ir(&self, op: $crate::traits::OpId) -> Option<$crate::dsl::ir::OpIr<'_>> {
+                match op.id {
+                    $(
+                        $crate::paste::paste! { [<__opset_ $Ops>]::[<ID_ $op_name>] } => {
+                            $crate::dsl::kernels::Kernel::of::<$crate::opset!(@op_ty $op_name $(= $op_path)?)>()
+                                .map($crate::dsl::ir::OpIr::Kernel)
+                        }
+                    )*
+                    id => self.custom.ir(id - $crate::paste::paste! { [<__opset_ $Ops>]::N_BUILTIN }),
+                }
+            }
+
+            fn definitions(&self) -> &[$crate::dsl::lower::Lowered] {
+                self.custom.definitions()
             }
         }
 
