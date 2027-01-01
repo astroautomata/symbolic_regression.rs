@@ -167,4 +167,4 @@ See `web_ui/README.md` for details.
 
 ## GPU
 
-[`symbolic_regression_cuda`](./symbolic_regression_cuda) is this search on one NVIDIA GPU, written in C++. It evaluates 68 times as many formulas per second as the crate on 96 CPU cores.
+[`symbolic_regression_cuda`](./symbolic_regression_cuda) has two C++ programs for one NVIDIA GPU. `evolution` is this search, and evaluates 68 times as many formulas per second as the crate on 96 CPU cores. `nearby` is a newer search that finds good formulas sooner.

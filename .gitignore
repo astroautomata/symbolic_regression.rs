@@ -20,3 +20,4 @@ web_ui/src/generated/defaultCsv.ts
 !symbolic_regression_wasm/.cargo/
 !symbolic_regression_wasm/.cargo/**
 /symbolic_regression_cuda/evolution
+/symbolic_regression_cuda/nearby

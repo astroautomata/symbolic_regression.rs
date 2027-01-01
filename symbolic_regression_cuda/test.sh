@@ -4,12 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 build=$(mktemp -d)
 trap 'rm -r "$build"' EXIT
-tests="test_loss test_adam test_evolution test_fit"
+tests="test_loss test_adam test_evolution test_fit test_nearby"
 
 jobs=()
 for operators in common trigonometric no_addition; do
     mkdir "$build/$operators"
-    for program in $tests evolution; do
+    for program in $tests evolution nearby; do
         nvcc -O3 -std=c++17 -arch=sm_120 --jump-table-density=50 -Xcompiler -ffp-contract=off \
             -DSR_OPSET="\"opsets/$operators.inc\"" "$program.cu" -o "$build/$operators/$program" &
         jobs+=($!)
@@ -23,6 +23,8 @@ for operators in common trigonometric no_addition; do
         "$build/$operators/$test"
     done
 done
-echo "== test_program"
-./test_program.sh "$build/trigonometric/evolution"
+for program in evolution nearby; do
+    echo "== test_program, $program"
+    ./test_program.sh "$build/trigonometric/$program"
+done
 echo "ALL TESTS PASSED"

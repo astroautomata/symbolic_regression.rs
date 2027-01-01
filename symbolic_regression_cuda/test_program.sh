@@ -1,9 +1,10 @@
 #!/bin/bash
 # Checks the program on small tables: it must find a known formula, respect its options, and refuse bad input.
 #
-#   test_program.sh PROGRAM        PROGRAM is evolution.cu, built with opsets/trigonometric.inc
+#   test_program.sh PROGRAM        PROGRAM is evolution or nearby, built with opsets/trigonometric.inc
 set -uo pipefail
 program=$(realpath "$1")
+engine=${program##*/}
 scratch=$(mktemp -d)
 trap 'rm -r "$scratch"' EXIT
 cd "$scratch"
@@ -37,18 +38,29 @@ refuses() { # refuses MESSAGE ARGUMENT...
     report $? "refuses '${*:2}' with '$1'"
 }
 
-(echo "a,b,c,target"; table 257 3 'x[0] * x[1] + x[2]') > names.csv
-for seed in 0 1 2 3 4; do finds names.csv --seconds 0.25 --seed "$seed"; done
-awk '$2 == "evaluations" && $3 == "in" && $5 == "s" && $7 == "per" && $8 == "second)," &&
-     $1 > 0 && $4 >= 0.25 && substr($6, 2) + 0 > 0 && $9 > 0 && $12 > 0 && $15 > 0 && $15 % 32 == 0 { ok = 1 }
-     END { exit !ok }' names.csv.out
-report $? "prints evaluations per second, mean size, iterations and islands"
-options=(--islands 1024 --population 40 --cycles 10)
-"$program" names.csv --seconds 1e-8 "${options[@]}" > short.out &&
-    grep -q ', 1 iteration of 1024 islands$' short.out
-report $? "completes one iteration even when the time runs out"
+if [[ $engine == nearby ]]; then
+    law='2.5 * cos(1.3 * x[0]) + x[1] ^ 2 / (x[2] + 4.2)'
+    table 40 3 "$law" > rows_40.csv
+    (echo "a,b,c,target"; table 257 3 "$law") > names.csv
+    table 3000 3 "$law" | sed 's/$/\r/' > windows.csv
+    for name in rows_40 names windows; do finds "$name.csv" --seconds 2; done
+    depths=(3)
+    options=()
+else
+    (echo "a,b,c,target"; table 257 3 'x[0] * x[1] + x[2]') > names.csv
+    for seed in 0 1 2 3 4; do finds names.csv --seconds 0.25 --seed "$seed"; done
+    awk '$2 == "evaluations" && $3 == "in" && $5 == "s" && $7 == "per" && $8 == "second)," &&
+         $1 > 0 && $4 >= 0.25 && substr($6, 2) + 0 > 0 && $9 > 0 && $12 > 0 && $15 > 0 && $15 % 32 == 0 { ok = 1 }
+         END { exit !ok }' names.csv.out
+    report $? "prints evaluations per second, mean size, iterations and islands"
+    options=(--islands 1024 --population 40 --cycles 10)
+    "$program" names.csv --seconds 1e-8 "${options[@]}" > short.out &&
+        grep -q ', 1 iteration of 1024 islands$' short.out
+    report $? "completes one iteration even when the time runs out"
+    depths=(1 2 3)
+fi
 
-for depth in 1 2 3; do
+for depth in "${depths[@]}"; do
     "$program" names.csv --seconds 0.5 --maxdepth "$depth" "${options[@]}" > shallow.out &&
         awk -v limit="$depth" '$1 ~ /^[0-9]+$/ {
             level = deepest = 1
@@ -78,16 +90,20 @@ refuses "has no rows" empty.csv
 refuses "cannot read" missing.csv
 refuses "too large for this GPU" large.csv
 refuses "every loss overflows" overflow.csv --seconds 0.1 "${options[@]}"
-refuses "usage: evolution TABLE"
+refuses "usage: $engine TABLE"
 refuses "more than one table" names.csv names.csv
 refuses "unknown argument --second" names.csv --second 1
 refuses "no value for --seed" names.csv --seed
 for value in 0 31 -1 x ""; do refuses "bad value for --maxdepth" names.csv --maxdepth "$value"; done
 for value in 0 -1 nan 1s; do refuses "bad value for --seconds" names.csv --seconds "$value"; done
 for value in -1 nan 1s 9223372036854775808; do refuses "bad value for --seed" names.csv --seed "$value"; done
-for value in 0 -32 2147483648; do refuses "bad value for --islands" names.csv --islands "$value"; done
-refuses "multiple of 32" names.csv --islands 33
-for value in 0 11 65537; do refuses "bad value for --population" names.csv --population "$value"; done
-for value in 0 -1 2147483648; do refuses "bad value for --cycles" names.csv --cycles "$value"; done
-refuses "--cycles is out of range" names.csv --cycles 131072 --population 65536
+if [[ $engine == evolution ]]; then
+    for value in 0 -32 2147483648; do refuses "bad value for --islands" names.csv --islands "$value"; done
+    refuses "multiple of 32" names.csv --islands 33
+    for value in 0 11 65537; do refuses "bad value for --population" names.csv --population "$value"; done
+    for value in 0 -1 2147483648; do refuses "bad value for --cycles" names.csv --cycles "$value"; done
+    refuses "--cycles is out of range" names.csv --cycles 131072 --population 65536
+else
+    for option in --islands --population --cycles; do refuses "unknown argument $option" names.csv "$option" 32; done
+fi
 exit $failed
