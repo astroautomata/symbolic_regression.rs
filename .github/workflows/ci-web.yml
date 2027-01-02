@@ -4,16 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - symbolic_regression_wasm/**
-      - web_ui/**
-      - symbolic_regression/**
-      - dynamic_expressions/**
-      - .cargo/**
-      - Cargo.toml
-      - Cargo.lock
-      - .github/workflows/ci-web.yml
-      - .github/workflows/trigger-astroautomata-site.yml
   push:
     branches:
       - main
