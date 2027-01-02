@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.8.0](https://github.com/astroautomata/symbolic_regression.rs/compare/symbolic_regression_wasm-v0.7.5...symbolic_regression_wasm-v0.8.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* the built-in sign operator returns 0 (keeping the sign of zero) instead of ±1 for a zero argument.
+
+### Features
+
+* add stateful operator sets and runtime custom operators ([#49](https://github.com/astroautomata/symbolic_regression.rs/issues/49)) ([a94e04e](https://github.com/astroautomata/symbolic_regression.rs/commit/a94e04ec12721b1b8211a25a7208bd6e0f73f968))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * symbolic_regression bumped from 0.12.3 to 0.13.0
+    * dynamic_expressions bumped from 0.10.1 to 0.11.0
+
 ## [0.7.5](https://github.com/astroautomata/symbolic_regression.rs/compare/symbolic_regression_wasm-v0.7.4...symbolic_regression_wasm-v0.7.5) (2026-10-17)
 
 
