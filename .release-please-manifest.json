@@ -1,5 +1,5 @@
 {
-  "dynamic_expressions": "0.10.1",
-  "symbolic_regression": "0.12.3",
-  "symbolic_regression_wasm": "0.7.5"
+  "dynamic_expressions": "0.11.0",
+  "symbolic_regression": "0.13.0",
+  "symbolic_regression_wasm": "0.8.0"
 }
