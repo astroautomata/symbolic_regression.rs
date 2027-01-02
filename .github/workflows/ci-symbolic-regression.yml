@@ -4,13 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - symbolic_regression/**
-      - dynamic_expressions/**
-      - .cargo/**
-      - Cargo.toml
-      - codecov.yml
-      - .github/workflows/ci-symbolic-regression.yml
   push:
     branches:
       - main
@@ -157,11 +150,7 @@ jobs:
   cargo-package:
     name: cargo package
     runs-on: ubuntu-latest
-    # `cargo package` resolves dependencies against crates.io, which races with the
-    # release-please publish workflow whenever a release commit lands on `main` (the new dep
-    # version isn't on the index yet). Skip on `push` events: PRs already validate packaging
-    # before merge, and `release-please.yml -> publish-crates.yml` runs `cargo publish`
-    # (a strict superset) for actual releases.
+    # PRs validate packaging before merge. The release workflow runs `cargo publish`.
     if: github.event_name != 'push'
     steps:
       - name: Checkout
@@ -174,4 +163,5 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: cargo package symbolic_regression
-        run: cargo package -p symbolic_regression --no-verify
+        # Release PRs bump both crates before the new dependency is on crates.io.
+        run: cargo package -p dynamic_expressions -p symbolic_regression --no-verify
