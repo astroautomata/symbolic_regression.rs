@@ -122,6 +122,18 @@ where
         self.plan = dynamic_expressions::compile_plan(&self.expr.nodes, n_features, self.expr.consts.len());
     }
 
+    /// Brings `complexity` and `cost` up to date with `expr` after a change that keeps the loss.
+    pub(crate) fn refresh_complexity_and_cost(&mut self, dataset: &TaggedDataset<'_, T>, options: &Options<T, D>) {
+        self.complexity = compute_complexity(&self.expr.nodes, options);
+        self.cost = loss_to_cost(
+            self.loss,
+            self.complexity,
+            options.parsimony,
+            options.use_baseline,
+            dataset.baseline_loss,
+        );
+    }
+
     pub fn evaluate(
         &mut self,
         dataset: &TaggedDataset<'_, T>,

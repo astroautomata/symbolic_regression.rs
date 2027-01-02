@@ -15,4 +15,5 @@ mod test_population_replacement;
 mod test_random_distributions;
 mod test_rotate_tree_proptests;
 mod test_swap_operands_arity_gt2;
+mod test_sweep_refreshes_complexity;
 mod test_termination_max_evals;

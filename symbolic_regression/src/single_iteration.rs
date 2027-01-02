@@ -92,6 +92,7 @@ where
             );
             if changed {
                 m.rebuild_plan(ctx.full_dataset.n_features);
+                m.refresh_complexity_and_cost(&ctx.full_dataset, ctx.options);
             }
         }
     }
